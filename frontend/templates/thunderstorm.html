@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Thunderstorm Prediction{% endblock %}
+{% block page_heading %}Thunderstorm Prediction Module{% endblock %}
+{% block page_subheading %}Module 6 &bull; Multi-source AI/ML thunderstorm probability &amp; risk estimation{% endblock %}
+
+{% block content %}
+<div class="transparency-bar">
+  <span>
+    <strong>Live Prefill Source:</strong> {{ weather_source }} &bull; Radar/Satellite/Lightning fields use demo defaults until replaced manually.
+  </span>
+  <span class="badge badge-info">Chronological 80/20 ML Evaluation</span>
+</div>
+
+<section class="grid-map-side">
+  <!-- Prediction Input Form -->
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-sliders"></i> Atmospheric Observation Inputs</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" id="presetStormBtn">
+          <i class="fa-solid fa-cloud-showers-heavy"></i> Demo Storm Scenario
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="presetClearBtn">
+          <i class="fa-solid fa-sun"></i> Demo Clear Scenario
+        </button>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('main.thunderstorm') }}" id="tsForm">
+      <input type="hidden" name="input_mode" id="tsInputMode" value="Live Open-Meteo" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Location Name</label>
+          <input type="text" name="location_name" class="form-control" value="{{ form_values.location_name }}" required />
+        </div>
+        <div class="form-group">
+          <label>Forecast Time Window</label>
+          <select name="forecast_window" class="form-control">
+            {% for w in ['0–1 Hour', '0–2 Hours', '0–3 Hours', '3–6 Hours'] %}
+              <option value="{{ w }}" {% if form_values.forecast_window == w %}selected{% endif %}>{{ w }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Temperature (&deg;C)</label>
+          <input type="number" step="0.1" name="temperature_c" id="f_temp" class="form-control" value="{{ form_values.temperature_c }}" required />
+        </div>
+        <div class="form-group">
+          <label>Humidity (%)</label>
+          <input type="number" step="0.1" name="humidity_pct" id="f_hum" class="form-control" value="{{ form_values.humidity_pct }}" required />
+        </div>
+        <div class="form-group">
+          <label>Wind Speed (km/h)</label>
+          <input type="number" step="0.1" name="wind_speed_kmh" id="f_wind" class="form-control" value="{{ form_values.wind_speed_kmh }}" required />
+        </div>
+        <div class="form-group">
+          <label>Wind Direction (&deg;)</label>
+          <input type="number" step="0.1" name="wind_direction_deg" id="f_wdir" class="form-control" value="{{ form_values.wind_direction_deg }}" required />
+        </div>
+        <div class="form-group">
+          <label>Pressure (hPa)</label>
+          <input type="number" step="0.1" name="pressure_hpa" id="f_press" class="form-control" value="{{ form_values.pressure_hpa }}" required />
+        </div>
+        <div class="form-group">
+          <label>Precipitation (mm)</label>
+          <input type="number" step="0.01" name="precipitation_mm" id="f_rain" class="form-control" value="{{ form_values.precipitation_mm }}" required />
+        </div>
+        <div class="form-group">
+          <label>Cloud Cover (%)</label>
+          <input type="number" step="0.1" name="cloud_cover_pct" id="f_cloud" class="form-control" value="{{ form_values.cloud_cover_pct }}" required />
+        </div>
+        <div class="form-group">
+          <label>Radar Reflectivity (dBZ)</label>
+          <input type="number" step="0.1" name="reflectivity_dbz" id="f_dbz" class="form-control" value="{{ form_values.reflectivity_dbz }}" required />
+        </div>
+        <div class="form-group">
+          <label>Radar Rain Rate (mm/h)</label>
+          <input type="number" step="0.01" name="rainfall_rate_mmh" id="f_rrate" class="form-control" value="{{ form_values.rainfall_rate_mmh }}" required />
+        </div>
+        <div class="form-group">
+          <label>Storm Movement (km/h)</label>
+          <input type="number" step="0.1" name="storm_speed_kmh" id="f_sspd" class="form-control" value="{{ form_values.storm_speed_kmh }}" required />
+        </div>
+        <div class="form-group">
+          <label>Radar Echo Top (km)</label>
+          <input type="number" step="0.1" name="echo_top_km" id="f_echo" class="form-control" value="{{ form_values.echo_top_km }}" required />
+        </div>
+        <div class="form-group">
+          <label>Satellite Cloud-Top Temp (&deg;C)</label>
+          <input type="number" step="0.1" name="cloud_top_temp_c" id="f_ctt" class="form-control" value="{{ form_values.cloud_top_temp_c }}" required />
+        </div>
+        <div class="form-group">
+          <label>Convective Index (0–1)</label>
+          <input type="number" step="0.01" min="0" max="1" name="convective_index" id="f_conv" class="form-control" value="{{ form_values.convective_index }}" required />
+        </div>
+        <div class="form-group">
+          <label>Lightning Strikes (count)</label>
+          <input type="number" step="1" min="0" name="strike_count" id="f_strikes" class="form-control" value="{{ form_values.strike_count }}" required />
+        </div>
+        <div class="form-group">
+          <label>Flash Density (/km&sup2;)</label>
+          <input type="number" step="0.01" min="0" name="flash_density" id="f_fdens" class="form-control" value="{{ form_values.flash_density }}" required />
+        </div>
+        <div class="form-group">
+          <label>Nearest Lightning (km)</label>
+          <input type="number" step="0.1" min="0" name="distance_km" id="f_dist" class="form-control" value="{{ form_values.distance_km }}" required />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">
+        <i class="fa-solid fa-cloud-bolt"></i> Run Thunderstorm Prediction &amp; Save
+      </button>
+    </form>
+  </div>
+
+  <!-- Result Panel -->
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-chart-pie"></i> Prediction Output</h2>
+      {% if result %}
+        <span class="badge {% if result.risk_level == 'High' %}badge-danger{% elif 'Medium' in result.risk_level %}badge-warning{% else %}badge-success{% endif %}">
+          {{ result.status }}
+        </span>
+      {% endif %}
+    </div>
+
+    {% if result %}
+      <div class="prob-ring-wrap">
+        <div class="prob-circle {% if result.risk_level == 'High' %}risk-high{% elif 'Medium' in result.risk_level %}risk-medium{% else %}risk-low{% endif %}" style="--pct:{{ result.probability }};width:118px;height:118px;">
+          <div class="prob-circle-inner" style="width:92px;height:92px;font-size:1.35rem;">{{ result.probability }}%</div>
+        </div>
+        <div>
+          <h3 style="font-size:1.15rem;">{{ result.status }}</h3>
+          <div class="small muted mt-2">Risk Level: <strong style="color:#fff;">{{ result.risk_level }}</strong></div>
+          <div class="small muted">Forecast Window: <strong style="color:#20BFFF;">{{ result.forecast_window }}</strong></div>
+          <div class="small muted">Best Model: <strong>{{ result.model_used }}</strong></div>
+        </div>
+      </div>
+      <div class="alert-item severity-{% if result.risk_level == 'High' %}Critical{% elif 'Medium' in result.risk_level %}Warning{% else %}Info{% endif %} mt-3">
+        <strong class="small">Advisory</strong>
+        <p class="small muted mt-2">{{ result.advisory }}</p>
+      </div>
+      {% if lt_result %}
+        <p class="small muted mt-3">
+          Companion Lightning Risk Estimate: <strong>{{ lt_result.probability }}% ({{ lt_result.risk_level }})</strong>.
+          Auto-alert triggered in Alerts &amp; Notifications when probability &ge; 50%.
+        </p>
+      {% endif %}
+    {% else %}
+      <div style="text-align:center;padding:38px 12px;" class="muted">
+        <i class="fa-solid fa-cloud-bolt" style="font-size:2.8rem;color:var(--violet-neon);margin-bottom:12px;display:block;"></i>
+        Review or edit the atmospheric values on the left, then click <strong>Run Thunderstorm Prediction</strong> to generate a saved ML forecast.
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Model Comparison Table -->
+{% if metrics %}
+<section class="glass-card">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-brain"></i> Thunderstorm ML Model Comparison</h2>
+    <span class="badge badge-purple">Selected Best: {{ metrics.best_model }}</span>
+  </div>
+  <p class="small muted mb-3">{{ metrics.dataset_note }} Split: {{ metrics.split_strategy }} ({{ metrics.train_rows }} train / {{ metrics.test_rows }} test rows).</p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Accuracy</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1-Score</th>
+          <th>ROC-AUC</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for name, m in metrics.models.items() %}
+          <tr>
+            <td><strong>{{ name }}</strong> {% if name == metrics.best_model %}<span class="badge badge-success">Best</span>{% endif %}</td>
+            <td>{{ "%.2f"|format(m.accuracy * 100) }}%</td>
+            <td>{{ "%.2f"|format(m.precision * 100) }}%</td>
+            <td>{{ "%.2f"|format(m.recall * 100) }}%</td>
+            <td>{{ "%.2f"|format(m.f1_score * 100) }}%</td>
+            <td>{{ "%.3f"|format(m.roc_auc) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+  document.getElementById("presetStormBtn")?.addEventListener("click", () => {
+    setVal("tsInputMode", "Demo Storm Scenario");
+    setVal("f_temp", 26.2); setVal("f_hum", 92); setVal("f_wind", 42);
+    setVal("f_wdir", 235); setVal("f_press", 998.5); setVal("f_rain", 18.4);
+    setVal("f_cloud", 96); setVal("f_dbz", 56); setVal("f_rrate", 22.5);
+    setVal("f_sspd", 36); setVal("f_echo", 14.5); setVal("f_ctt", -64);
+    setVal("f_conv", 0.91); setVal("f_strikes", 28); setVal("f_fdens", 1.12); setVal("f_dist", 6.5);
+  });
+  document.getElementById("presetClearBtn")?.addEventListener("click", () => {
+    setVal("tsInputMode", "Demo Clear Scenario");
+    setVal("f_temp", 31.0); setVal("f_hum", 48); setVal("f_wind", 9);
+    setVal("f_wdir", 180); setVal("f_press", 1015.2); setVal("f_rain", 0);
+    setVal("f_cloud", 18); setVal("f_dbz", 8); setVal("f_rrate", 0);
+    setVal("f_sspd", 6); setVal("f_echo", 2.5); setVal("f_ctt", 10);
+    setVal("f_conv", 0.12); setVal("f_strikes", 0); setVal("f_fdens", 0); setVal("f_dist", 100);
+  });
+</script>
+{% endblock %}
+

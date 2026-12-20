@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}About Project{% endblock %}
+{% block page_heading %}About Project &amp; ML Evaluation{% endblock %}
+{% block page_subheading %}B.Tech Information Technology College Project Documentation{% endblock %}
+
+{% block content %}
+<section class="glass-card mb-3">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-graduation-cap"></i> {{ project_name }}</h2>
+    <a href="{{ github_url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+      <i class="fa-brands fa-github"></i> GitHub Repository
+    </a>
+  </div>
+  <p class="muted small" style="line-height:1.75;">
+    This academic web application demonstrates an end-to-end <strong>AI/ML-based Thunderstorm and Lightning Nowcasting System</strong> built with beginner-friendly open-source technologies: Python, Flask, SQLite, Pandas, NumPy, Scikit-learn, Chart.js, and Leaflet. It combines weather model observations with radar, satellite, and lightning parameters to estimate short-range storm and lightning risk, store forecast history, and generate early warnings.
+  </p>
+</section>
+
+<!-- 8 Project Modules -->
+<section class="glass-card mb-3">
+  <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-cubes"></i> Eight Core Project Modules</h2></div>
+  <div class="grid-4" style="margin-bottom:0;">
+    <div class="alert-item severity-Info"><strong>1. Data Collection</strong><p class="small muted">Open-Meteo API + sample radar, satellite &amp; lightning CSVs.</p></div>
+    <div class="alert-item severity-Info"><strong>2. Preprocessing</strong><p class="small muted">Timestamp parsing, duplicate removal, range checks &amp; imputation.</p></div>
+    <div class="alert-item severity-Info"><strong>3. Data Integration</strong><p class="small muted">Multi-source merge aligned by timestamp &amp; location.</p></div>
+    <div class="alert-item severity-Info"><strong>4. Feature Extraction</strong><p class="small muted">Dew-point spread, pressure anomaly, wind u/v, convective index.</p></div>
+    <div class="alert-item severity-Warning"><strong>5. ML Model Training</strong><p class="small muted">Compares Logistic Regression, Decision Tree &amp; Random Forest.</p></div>
+    <div class="alert-item severity-Warning"><strong>6. Thunderstorm Model</strong><p class="small muted">Predicts storm probability, status &amp; risk window.</p></div>
+    <div class="alert-item severity-Warning"><strong>7. Lightning Model</strong><p class="small muted">Separate model for lightning risk score &amp; safety guidance.</p></div>
+    <div class="alert-item severity-Warning"><strong>8. Dashboard &amp; Alerts</strong><p class="small muted">Interactive UI, maps, charts, history &amp; warning logs.</p></div>
+  </div>
+</section>
+
+<!-- Data Source Transparency Table -->
+<section class="glass-card mb-3">
+  <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-scale-balanced"></i> Data Source Transparency Matrix</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Observation Type</th><th>Classification</th><th>Source Used</th><th>Academic Note</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Surface Weather &amp; 24h Trend</strong></td>
+          <td><span class="badge badge-success">Real API / Fallback</span></td>
+          <td>Open-Meteo Weather API</td>
+          <td class="small muted">Free live/hourly forecast API; falls back to clearly labelled sample data when offline.</td>
+        </tr>
+        <tr>
+          <td><strong>Doppler Radar</strong></td>
+          <td><span class="badge badge-purple">Sample / Demo Mode</span></td>
+          <td>Synthetic Radar CSV &amp; Derived Demo</td>
+          <td class="small muted">Raw IMD/NOAA reflectivity feeds require special formats/access; never presented as live radar.</td>
+        </tr>
+        <tr>
+          <td><strong>Satellite IR Cloud-Top</strong></td>
+          <td><span class="badge badge-purple">Sample / Demo Mode</span></td>
+          <td>Synthetic Satellite CSV &amp; Derived Demo</td>
+          <td class="small muted">Surface cloud cover % comes from Open-Meteo; IR brightness &amp; cloud-top temps are simulated.</td>
+        </tr>
+        <tr>
+          <td><strong>Lightning Strike Activity</strong></td>
+          <td><span class="badge badge-purple">Sample / Demo Mode</span></td>
+          <td>Synthetic Lightning CSV &amp; Derived Demo</td>
+          <td class="small muted">Live global strike feeds are restricted; demo values illustrate how the ML pipeline works.</td>
+        </tr>
+        <tr>
+          <td><strong>Storm &amp; Lightning Forecasts</strong></td>
+          <td><span class="badge badge-info">Model Prediction</span></td>
+          <td>Scikit-learn Pipelines (Chronological Split)</td>
+          <td class="small muted">Academic demonstration estimates trained on synthetic historical records — not official warnings.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Evaluation Charts -->
+<section class="grid-2">
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-cloud-bolt"></i> Thunderstorm Evaluation Charts</h2></div>
+    <img src="{{ url_for('static', filename='images/thunderstorm_comparison.png') }}" alt="Thunderstorm model comparison" class="eval-img mb-2" />
+    <img src="{{ url_for('static', filename='images/thunderstorm_confusion_matrix.png') }}" alt="Thunderstorm confusion matrix" class="eval-img" style="max-width:340px;display:block;margin:0 auto;" />
+  </div>
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-bolt"></i> Lightning Evaluation Charts</h2></div>
+    <img src="{{ url_for('static', filename='images/lightning_comparison.png') }}" alt="Lightning model comparison" class="eval-img mb-2" />
+    <img src="{{ url_for('static', filename='images/lightning_confusion_matrix.png') }}" alt="Lightning confusion matrix" class="eval-img" style="max-width:340px;display:block;margin:0 auto;" />
+  </div>
+</section>
+
+<!-- Database Summary -->
+<section class="glass-card">
+  <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-database"></i> SQLite Database Table Counts</h2></div>
+  <div class="grid-4" style="margin-bottom:0;">
+    {% for tbl, cnt in table_counts.items() %}
+      <div class="alert-item severity-Info" style="margin-bottom:0;">
+        <div class="small muted">{{ tbl }}</div>
+        <div style="font-size:1.35rem;font-weight:700;">{{ cnt }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+

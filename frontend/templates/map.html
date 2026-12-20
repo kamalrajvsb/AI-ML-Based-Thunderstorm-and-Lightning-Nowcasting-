@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Map Visualization{% endblock %}
+{% block page_heading %}Interactive Multi-Layer Weather Map{% endblock %}
+{% block page_subheading %}Click any station or point on the map for live Open-Meteo data &amp; ML risk estimates{% endblock %}
+
+{% block content %}
+<div class="transparency-bar">
+  <span>
+    <strong>Layer Transparency:</strong>
+    <strong>Weather Data</strong> = Open-Meteo station observations &bull;
+    <strong>Radar / Satellite / Lightning</strong> = clearly labelled simulated demo overlays (not real-time IMD imagery).
+  </span>
+  <span class="badge badge-info" id="stationLoadStatus">Loading stations...</span>
+</div>
+
+<section class="glass-card mb-3">
+  <div class="card-header">
+    <div class="layer-toggles" style="margin-bottom:0;">
+      <button type="button" class="layer-btn active" data-layer="weather"><i class="fa-solid fa-cloud-sun"></i> Weather Stations</button>
+      <button type="button" class="layer-btn active" data-layer="radar"><i class="fa-solid fa-satellite-dish"></i> Radar Cells (Demo)</button>
+      <button type="button" class="layer-btn" data-layer="satellite"><i class="fa-solid fa-globe"></i> Satellite Cloud Shield (Demo)</button>
+      <button type="button" class="layer-btn active" data-layer="lightning"><i class="fa-solid fa-bolt"></i> Lightning Clusters (Demo)</button>
+    </div>
+    <span class="small muted"><i class="fa-solid fa-hand-pointer text-blue"></i> Click anywhere on map to inspect</span>
+  </div>
+  <div id="fullMap" class="map-container map-container-tall"></div>
+</section>
+
+<section class="grid-3" id="stationCards">
+  <div class="glass-card muted small">Fetching preset monitoring stations...</div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const fullMap = L.map("fullMap").setView([19.5, 80.5], 5);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    maxZoom: 18,
+  }).addTo(fullMap);
+
+  const layerGroups = {
+    weather: L.layerGroup().addTo(fullMap),
+    radar: L.layerGroup().addTo(fullMap),
+    satellite: L.layerGroup(),
+    lightning: L.layerGroup().addTo(fullMap),
+  };
+
+  document.querySelectorAll(".layer-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.layer;
+      if (fullMap.hasLayer(layerGroups[k])) {
+        fullMap.removeLayer(layerGroups[k]);
+        btn.classList.remove("active");
+      } else {
+        layerGroups[k].addTo(fullMap);
+        btn.classList.add("active");
+      }
+    });
+  });
+
+  async function loadStations() {
+    const statusEl = document.getElementById("stationLoadStatus");
+    const grid = document.getElementById("stationCards");
+    try {
+      const res = await fetch("/api/stations");
+      const data = await res.json();
+      const stations = data.stations || [];
+      grid.innerHTML = "";
+
+      stations.forEach(s => {
+        const tsRisk = s.thunderstorm.risk_level;
+        const color = tsRisk === "High" ? "#FF3B5C" : (tsRisk.includes("Medium") ? "#FFC107" : "#22C55E");
+
+        // Weather marker
+        L.circleMarker([s.lat, s.lon], {
+          radius: 9, color: "#FFFFFF", weight: 2, fillColor: color, fillOpacity: 0.9
+        }).bindPopup(
+          `<strong>${s.name}</strong><br/>` +
+          `Temp: ${s.weather.temperature_c}°C | RH: ${s.weather.humidity_pct}%<br/>` +
+          `Wind: ${s.weather.wind_speed_kmh} km/h | Rain: ${s.weather.precipitation_mm} mm<br/>` +
+          `<strong>Thunderstorm:</strong> ${s.thunderstorm.probability}% (${s.thunderstorm.status})<br/>` +
+          `<strong>Lightning:</strong> ${s.lightning_prediction.probability}% (${s.lightning_prediction.risk_level})<br/>` +
+          `<em style="font-size:11px;">Weather: ${s.weather.data_source}</em>`
+        ).addTo(layerGroups.weather);
+
+        // Simulated Radar Cell
+        L.circle([s.lat + 0.16, s.lon - 0.14], {
+          radius: 42000 + s.radar.reflectivity_dbz * 700,
+          color: "#A855F7", fillColor: "#762BFF", fillOpacity: 0.18, weight: 1.5
+        }).bindPopup(`<strong>Simulated Radar (Demo)</strong><br/>${s.name}: ${s.radar.reflectivity_dbz} dBZ`).addTo(layerGroups.radar);
+
+        // Simulated Satellite Cloud Shield
+        L.circle([s.lat - 0.12, s.lon + 0.18], {
+          radius: 85000, color: "#20BFFF", fillColor: "#20BFFF", fillOpacity: 0.10, dashArray: "6 6", weight: 1.2
+        }).bindPopup(`<strong>Simulated Satellite IR (Demo)</strong><br/>${s.name}: ${s.satellite.cloud_top_temp_c}°C`).addTo(layerGroups.satellite);
+
+        // Simulated Lightning Cluster
+        if (s.lightning.strike_count > 0) {
+          L.circleMarker([s.lat + 0.12, s.lon + 0.1], {
+            radius: 6, color: "#FFC107", fillColor: "#FF3B5C", fillOpacity: 0.95
+          }).bindPopup(`<strong>Simulated Lightning (Demo)</strong><br/>${s.name}: ${s.lightning.strike_count} strikes`).addTo(layerGroups.lightning);
+        }
+
+        // Station card below map
+        const card = document.createElement("div");
+        card.className = "glass-card";
+        card.innerHTML = `
+          <div class="card-header mb-2">
+            <strong class="card-title"><i class="fa-solid fa-location-dot"></i> ${s.name}</strong>
+            <span class="badge ${riskBadgeClass(tsRisk)}">${s.thunderstorm.status}</span>
+          </div>
+          <div class="small muted">Temp: <strong style="color:#fff;">${s.weather.temperature_c}°C</strong> &bull; RH: <strong>${s.weather.humidity_pct}%</strong> &bull; Wind: <strong>${s.weather.wind_speed_kmh} km/h</strong></div>
+          <div class="small muted mt-2">Thunderstorm: <strong style="color:#A855F7;">${s.thunderstorm.probability}%</strong> &bull; Lightning: <strong style="color:#FFC107;">${s.lightning_prediction.probability}%</strong></div>
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:space-between;align-items:center;">
+            <span class="badge ${s.weather.is_sample ? 'badge-warning' : 'badge-success'}">${s.weather.is_sample ? 'Sample' : 'Live API'}</span>
+            <a href="/dashboard?lat=${s.lat}&lon=${s.lon}&name=${encodeURIComponent(s.name)}" class="btn btn-outline btn-sm">Open Dashboard</a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      statusEl.textContent = `${stations.length} Stations Loaded`;
+      statusEl.className = "badge badge-success";
+    } catch {
+      statusEl.textContent = "Failed to load stations";
+      statusEl.className = "badge badge-danger";
+    }
+  }
+
+  fullMap.on("click", async (e) => {
+    const { lat, lng } = e.latlng;
+    const pop = L.popup().setLatLng(e.latlng).setContent("Fetching point observation...").openOn(fullMap);
+    try {
+      const res = await fetch(`/api/weather?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}`);
+      const d = await res.json();
+      pop.setContent(
+        `<strong>Point (${lat.toFixed(2)}, ${lng.toFixed(2)})</strong><br/>` +
+        `Temp: ${d.weather.temperature_c}°C | Hum: ${d.weather.humidity_pct}%<br/>` +
+        `Wind: ${d.weather.wind_speed_kmh} km/h | Rain: ${d.weather.precipitation_mm} mm<br/>` +
+        `<strong>Thunderstorm:</strong> ${d.thunderstorm.probability}% (${d.thunderstorm.status})<br/>` +
+        `<strong>Lightning:</strong> ${d.lightning_prediction.probability}% (${d.lightning_prediction.risk_level})<br/>` +
+        `<a href="/dashboard?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}" style="color:#20BFFF;">Monitor This Point</a>`
+      );
+    } catch {
+      pop.setContent("Could not retrieve data for this location.");
+    }
+  });
+
+  loadStations();
+</script>
+{% endblock %}
+

@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Weather &amp; Nowcasting Dashboard{% endblock %}
+{% block page_subheading %}Monitoring {{ location.name }} ({{ location.lat }}, {{ location.lon }}) &bull; {{ weather.condition }}{% endblock %}
+
+{% block topbar_actions %}
+<form method="GET" action="{{ url_for('main.dashboard') }}" class="location-form">
+  <i class="fa-solid fa-location-dot text-blue"></i>
+  <select name="city" onchange="this.form.submit()" aria-label="Select preset city">
+    {% for loc in preset_locations %}
+      <option value="{{ loc.name }}" {% if loc.name == location.name %}selected{% endif %}>{{ loc.name }}</option>
+    {% endfor %}
+  </select>
+</form>
+<a href="{{ url_for('main.dashboard') }}" class="btn btn-outline btn-sm" title="Refresh observations">
+  <i class="fa-solid fa-rotate"></i> Refresh
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Data Transparency Strip -->
+<div class="transparency-bar">
+  <div>
+    <strong>Data Transparency:</strong>
+    Weather = <span class="badge {% if weather.is_sample %}badge-warning{% else %}badge-success{% endif %}">{{ weather.data_source }}</span>
+    Radar/Satellite/Lightning = <span class="badge badge-purple">Demo Sample Mode</span>
+    Forecasts = <span class="badge badge-info">AI/ML Prediction</span>
+  </div>
+  {% if api_note %}
+    <span class="text-warning">{{ api_note }}</span>
+  {% endif %}
+</div>
+
+<!-- ==================== B. WEATHER OVERVIEW CARDS ==================== -->
+<section class="grid-5">
+  <div class="glass-card stat-card">
+    <div class="stat-icon"><i class="fa-solid fa-temperature-half"></i></div>
+    <div class="stat-label">Temperature</div>
+    <div class="stat-value">{{ weather.temperature_c }} <span class="stat-unit">&deg;C</span></div>
+    <div class="stat-meta">{{ weather.condition }}</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-icon" style="color:#67D5FF;"><i class="fa-solid fa-droplet"></i></div>
+    <div class="stat-label">Humidity</div>
+    <div class="stat-value">{{ weather.humidity_pct }} <span class="stat-unit">%</span></div>
+    <div class="stat-meta">Cloud Cover: {{ weather.cloud_cover_pct }}%</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-icon" style="color:#A855F7;"><i class="fa-solid fa-wind"></i></div>
+    <div class="stat-label">Wind Speed</div>
+    <div class="stat-value">{{ weather.wind_speed_kmh }} <span class="stat-unit">km/h</span></div>
+    <div class="stat-meta">Direction: {{ weather.wind_direction_deg }}&deg;</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-icon" style="color:#FFC107;"><i class="fa-solid fa-gauge"></i></div>
+    <div class="stat-label">Pressure</div>
+    <div class="stat-value">{{ weather.pressure_hpa }} <span class="stat-unit">hPa</span></div>
+    <div class="stat-meta">MSL Atmospheric</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-icon" style="color:#22C55E;"><i class="fa-solid fa-cloud-rain"></i></div>
+    <div class="stat-label">Rainfall</div>
+    <div class="stat-value">{{ weather.precipitation_mm }} <span class="stat-unit">mm</span></div>
+    <div class="stat-meta">Radar Refl (Demo): {{ radar.reflectivity_dbz }} dBZ</div>
+  </div>
+</section>
+
+<!-- ==================== D & E. PREDICTION HERO CARDS ==================== -->
+<section class="grid-2">
+  <!-- Thunderstorm Prediction Card -->
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-cloud-bolt"></i> Thunderstorm Prediction</h2>
+      <span class="badge {% if ts_pred.risk_level == 'High' %}badge-danger{% elif 'Medium' in ts_pred.risk_level %}badge-warning{% else %}badge-success{% endif %}">
+        {{ ts_pred.status }}
+      </span>
+    </div>
+    <div class="prob-ring-wrap">
+      <div class="prob-circle {% if ts_pred.risk_level == 'High' %}risk-high{% elif 'Medium' in ts_pred.risk_level %}risk-medium{% else %}risk-low{% endif %}" style="--pct:{{ ts_pred.probability }};">
+        <div class="prob-circle-inner">{{ ts_pred.probability }}%</div>
+      </div>
+      <div>
+        <div class="small muted">Location: <strong style="color:#fff;">{{ location.name }}</strong></div>
+        <div class="small muted mt-2">Forecast Window: <strong style="color:#20BFFF;">{{ ts_pred.forecast_window }}</strong></div>
+        <div class="small muted">Risk Level: <strong>{{ ts_pred.risk_level }}</strong> &bull; Model: {{ ts_pred.model_used }}</div>
+        <p class="small mt-2" style="color:#D8DDF8;">{{ ts_pred.advisory }}</p>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;">
+      <a href="{{ url_for('main.thunderstorm') }}" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Custom Thunderstorm Forecast
+      </a>
+    </div>
+  </div>
+
+  <!-- Lightning Risk Card -->
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-bolt"></i> Lightning Risk Score</h2>
+      <span class="badge {% if lt_pred.risk_level == 'High' %}badge-danger{% elif lt_pred.risk_level == 'Medium' %}badge-warning{% else %}badge-success{% endif %}">
+        {{ lt_pred.risk_level }} Risk
+      </span>
+    </div>
+    <div class="prob-ring-wrap">
+      <div class="prob-circle {% if lt_pred.risk_level == 'High' %}risk-high{% elif lt_pred.risk_level == 'Medium' %}risk-medium{% else %}risk-low{% endif %}" style="--pct:{{ lt_pred.probability }};">
+        <div class="prob-circle-inner">{{ lt_pred.probability }}%</div>
+      </div>
+      <div>
+        <div class="small muted">Status: <strong style="color:#fff;">{{ lt_pred.status }}</strong></div>
+        <div class="small muted mt-2">Recent Activity (Demo): <strong style="color:#FFC107;">{{ lightning.strike_count }} strikes</strong> &bull; Density: {{ lightning.flash_density }}/km&sup2;</div>
+        <div class="small muted">Cloud-Top Temp (Demo): {{ satellite.cloud_top_temp_c }} &deg;C</div>
+        <p class="small mt-2" style="color:#D8DDF8;">{{ lt_pred.advisory }}</p>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;">
+      <a href="{{ url_for('main.lightning') }}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-bolt"></i> Open Lightning Module
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== C. WEATHER MAP & H. ALERTS ==================== -->
+<section class="grid-map-side">
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-map-location-dot"></i> Interactive Weather Map</h2>
+      <a href="{{ url_for('main.map_view') }}" class="btn btn-outline btn-sm">Full Map &rarr;</a>
+    </div>
+    <div class="layer-toggles">
+      <button type="button" class="layer-btn active" data-layer="weather"><i class="fa-solid fa-cloud-sun"></i> Weather Data</button>
+      <button type="button" class="layer-btn" data-layer="radar"><i class="fa-solid fa-satellite-dish"></i> Radar (Demo)</button>
+      <button type="button" class="layer-btn" data-layer="satellite"><i class="fa-solid fa-globe"></i> Satellite (Demo)</button>
+      <button type="button" class="layer-btn" data-layer="lightning"><i class="fa-solid fa-bolt"></i> Lightning (Demo)</button>
+    </div>
+    <div id="dashMap" class="map-container"></div>
+    <p class="small muted mt-2">
+      <i class="fa-solid fa-circle-info text-blue"></i> Click anywhere on the map to view weather &amp; prediction at that coordinate. Radar, satellite, and lightning overlays are simulated demo layers (not live IMD imagery).
+    </p>
+  </div>
+
+  <!-- Alerts & Notifications Panel -->
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-triangle-exclamation"></i> Active Alerts</h2>
+      <a href="{{ url_for('main.alerts') }}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if active_alerts %}
+      {% for a in active_alerts %}
+        <div class="alert-item severity-{{ a.severity }}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+            <strong class="small">{{ a.title }}</strong>
+            <span class="badge {% if a.severity in ['Critical', 'High'] %}badge-danger{% elif a.severity == 'Warning' %}badge-warning{% else %}badge-info{% endif %}">{{ a.severity }}</span>
+          </div>
+          <p class="small muted">{{ a.message }}</p>
+          <div class="small" style="color:var(--text-soft);margin-top:4px;">{{ a.location_name }} &bull; {{ a.created_at }}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div style="padding:28px 10px;text-align:center;" class="muted">
+        <i class="fa-solid fa-circle-check text-success" style="font-size:2rem;margin-bottom:10px;display:block;"></i>
+        No active high-risk weather alerts right now.
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ==================== F. WEATHER TRENDS CHARTS ==================== -->
+<section class="grid-2">
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-temperature-three-quarters"></i> Temperature &amp; Humidity Trends (24h)</h2>
+    </div>
+    <div class="chart-box"><canvas id="tempHumChart"></canvas></div>
+  </div>
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-wind"></i> Wind Speed, Rainfall &amp; Pressure (24h)</h2>
+    </div>
+    <div class="chart-box"><canvas id="windRainChart"></canvas></div>
+  </div>
+</section>
+
+<section class="glass-card mb-3">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-gauge"></i> Atmospheric Pressure Trend (hPa)</h2>
+  </div>
+  <div class="chart-box" style="height:210px;"><canvas id="pressureChart"></canvas></div>
+</section>
+
+<!-- ==================== G. RECENT PREDICTIONS TABLE ==================== -->
+<section class="glass-card">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Predictions</h2>
+    <a href="{{ url_for('main.history') }}" class="btn btn-outline btn-sm">Full History &rarr;</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date / Time</th>
+          <th>Location</th>
+          <th>Thunderstorm Result</th>
+          <th>Lightning Result</th>
+          <th>Overall Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if recent_predictions %}
+          {% for p in recent_predictions %}
+            <tr>
+              <td class="small">{{ p.created_at }}</td>
+              <td>{{ p.location_name }}</td>
+              <td>{{ p.thunderstorm_status }} ({{ p.thunderstorm_prob }}%)</td>
+              <td>{{ p.lightning_status }} ({{ p.lightning_prob }}%)</td>
+              <td>
+                <span class="badge {% if p.overall_risk == 'High' %}badge-danger{% elif p.overall_risk == 'Medium' %}badge-warning{% else %}badge-success{% endif %}">
+                  {{ p.overall_risk }}
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="5" style="text-align:center;" class="muted">
+              No predictions saved yet. Open <a href="{{ url_for('main.thunderstorm') }}" class="text-blue">Thunderstorm Prediction</a> or <a href="{{ url_for('main.lightning') }}" class="text-blue">Lightning Prediction</a> to run your first saved forecast!
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Pass hourly weather data safely to Chart.js
+  const hourly = {{ hourly | tojson }};
+  const labels = hourly.map(h => (h.timestamp || "").slice(11, 16) || h.timestamp);
+
+  buildTrendChart("tempHumChart", labels, [
+    {
+      label: "Temperature (°C)",
+      data: hourly.map(h => h.temperature_c),
+      borderColor: "#A855F7",
+      backgroundColor: "rgba(168,85,247,0.16)",
+      tension: 0.35,
+      fill: true,
+    },
+    {
+      label: "Humidity (%)",
+      data: hourly.map(h => h.humidity_pct),
+      borderColor: "#20BFFF",
+      backgroundColor: "rgba(32,191,255,0.08)",
+      tension: 0.35,
+      fill: false,
+    }
+  ]);
+
+  buildTrendChart("windRainChart", labels, [
+    {
+      label: "Wind Speed (km/h)",
+      data: hourly.map(h => h.wind_speed_kmh),
+      borderColor: "#FFC107",
+      tension: 0.35,
+    },
+    {
+      label: "Rainfall (mm)",
+      data: hourly.map(h => h.precipitation_mm),
+      borderColor: "#22C55E",
+      backgroundColor: "rgba(34,197,94,0.18)",
+      tension: 0.35,
+      fill: true,
+    }
+  ]);
+
+  buildTrendChart("pressureChart", labels, [
+    {
+      label: "Pressure (hPa)",
+      data: hourly.map(h => h.pressure_hpa),
+      borderColor: "#762BFF",
+      backgroundColor: "rgba(118,43,255,0.18)",
+      tension: 0.35,
+      fill: true,
+    }
+  ], "hPa");
+
+  // Interactive Leaflet Map preview
+  const centerLat = {{ location.lat }};
+  const centerLon = {{ location.lon }};
+  const map = L.map("dashMap").setView([centerLat, centerLon], 8);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    maxZoom: 18,
+  }).addTo(map);
+
+  const layers = {
+    weather: L.layerGroup().addTo(map),
+    radar: L.layerGroup(),
+    satellite: L.layerGroup(),
+    lightning: L.layerGroup(),
+  };
+
+  // Current Weather marker
+  L.circleMarker([centerLat, centerLon], {
+    radius: 9, color: "#20BFFF", fillColor: "#762BFF", fillOpacity: 0.85, weight: 2
+  }).bindPopup(
+    `<strong>{{ location.name }}</strong><br/>Temp: {{ weather.temperature_c }}°C | Hum: {{ weather.humidity_pct }}%<br/>Wind: {{ weather.wind_speed_kmh }} km/h | Rain: {{ weather.precipitation_mm }} mm<br/><em>Source: {{ weather.data_source }}</em>`
+  ).addTo(layers.weather).openPopup();
+
+  // Clearly labelled DEMO overlays (not live radar/satellite imagery)
+  L.circle([centerLat + 0.18, centerLon - 0.14], {
+    radius: 32000, color: "#A855F7", fillColor: "#762BFF", fillOpacity: 0.24
+  }).bindPopup("<strong>Simulated Radar Cell (Demo)</strong><br/>Est. Reflectivity: {{ radar.reflectivity_dbz }} dBZ").addTo(layers.radar);
+
+  L.circle([centerLat - 0.1, centerLon + 0.22], {
+    radius: 52000, color: "#20BFFF", fillColor: "#20BFFF", fillOpacity: 0.14, dashArray: "6 6"
+  }).bindPopup("<strong>Simulated Satellite Cloud Shield (Demo)</strong><br/>Cloud Top: {{ satellite.cloud_top_temp_c }} °C").addTo(layers.satellite);
+
+  L.circleMarker([centerLat + 0.14, centerLon - 0.08], {
+    radius: 6, color: "#FFC107", fillColor: "#FF3B5C", fillOpacity: 0.95
+  }).bindPopup("<strong>Simulated Lightning Cluster (Demo)</strong><br/>Count: {{ lightning.strike_count }} strikes").addTo(layers.lightning);
+
+  // Layer toggle buttons
+  document.querySelectorAll(".layer-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.layer;
+      if (map.hasLayer(layers[key])) {
+        map.removeLayer(layers[key]);
+        btn.classList.remove("active");
+      } else {
+        layers[key].addTo(map);
+        btn.classList.add("active");
+      }
+    });
+  });
+
+  // Click anywhere to fetch live Open-Meteo weather & ML risk
+  map.on("click", async (e) => {
+    const { lat, lng } = e.latlng;
+    const popup = L.popup().setLatLng(e.latlng).setContent("Fetching weather &amp; prediction...").openOn(map);
+    try {
+      const res = await fetch(`/api/weather?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}`);
+      const d = await res.json();
+      popup.setContent(
+        `<strong>Selected (${lat.toFixed(2)}, ${lng.toFixed(2)})</strong><br/>` +
+        `Temp: ${d.weather.temperature_c}°C | Hum: ${d.weather.humidity_pct}%<br/>` +
+        `Wind: ${d.weather.wind_speed_kmh} km/h | Rain: ${d.weather.precipitation_mm} mm<br/>` +
+        `<strong>Thunderstorm:</strong> ${d.thunderstorm.probability}% (${d.thunderstorm.status})<br/>` +
+        `<strong>Lightning:</strong> ${d.lightning_prediction.probability}% (${d.lightning_prediction.risk_level})<br/>` +
+        `<a href="/dashboard?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}" style="color:#20BFFF;">Set as Active Location</a>`
+      );
+    } catch {
+      popup.setContent("Unable to load point weather right now.");
+    }
+  });
+</script>
+{% endblock %}
+

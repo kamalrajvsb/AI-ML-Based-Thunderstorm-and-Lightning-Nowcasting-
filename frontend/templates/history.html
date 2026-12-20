@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Prediction History{% endblock %}
+{% block page_heading %}Prediction History{% endblock %}
+{% block page_subheading %}All saved thunderstorm &amp; lightning ML forecasts stored in SQLite{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('main.export_history_csv') }}" class="btn btn-outline btn-sm">
+  <i class="fa-solid fa-file-csv"></i> Export CSV
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="glass-card mb-3">
+  <form method="GET" action="{{ url_for('main.history') }}" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div class="form-group" style="margin-bottom:0;flex:1;min-width:180px;">
+      <label>Search Location</label>
+      <input type="text" name="location" class="form-control" value="{{ filters.location }}" placeholder="e.g. Chennai" />
+    </div>
+    <div class="form-group" style="margin-bottom:0;min-width:160px;">
+      <label>Overall Risk</label>
+      <select name="risk" class="form-control">
+        <option value="">All Levels</option>
+        <option value="Low" {% if filters.risk == 'Low' %}selected{% endif %}>Low</option>
+        <option value="Medium" {% if filters.risk == 'Medium' %}selected{% endif %}>Medium</option>
+        <option value="High" {% if filters.risk == 'High' %}selected{% endif %}>High</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:0;min-width:160px;">
+      <label>Date</label>
+      <input type="date" name="date" class="form-control" value="{{ filters.date }}" />
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+    <a href="{{ url_for('main.history') }}" class="btn btn-outline">Reset</a>
+  </form>
+</section>
+
+<section class="glass-card">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Stored Forecasts ({{ predictions|length }})</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date / Time</th>
+          <th>Location</th>
+          <th>Window</th>
+          <th>Thunderstorm</th>
+          <th>Lightning</th>
+          <th>Overall</th>
+          <th>Source</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if predictions %}
+          {% for p in predictions %}
+            <tr>
+              <td class="small">{{ p.created_at }}</td>
+              <td><strong>{{ p.location_name }}</strong></td>
+              <td class="small">{{ p.forecast_window }}</td>
+              <td>{{ p.thunderstorm_prob }}% <span class="muted small">({{ p.thunderstorm_status }})</span></td>
+              <td>{{ p.lightning_prob }}% <span class="muted small">({{ p.lightning_risk }})</span></td>
+              <td>
+                <span class="badge {% if p.overall_risk == 'High' %}badge-danger{% elif p.overall_risk == 'Medium' %}badge-warning{% else %}badge-success{% endif %}">
+                  {{ p.overall_risk }}
+                </span>
+              </td>
+              <td class="small muted">{{ p.data_source }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('main.delete_prediction', pred_id=p.id) }}" onsubmit="return confirm('Delete this prediction record?');">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Delete record">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center;" class="muted">
+              No matching predictions found. Run a prediction in Thunderstorm or Lightning modules.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+

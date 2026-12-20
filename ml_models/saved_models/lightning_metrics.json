@@ -1,0 +1,122 @@
+{
+  "target": "lightning_occurred",
+  "trained_at": "2026-12-20 04:21 UTC",
+  "dataset_note": "Trained on clearly labelled synthetic historical multi-source sample dataset.",
+  "split_strategy": "Chronological 80% Train / 20% Test (no shuffling)",
+  "train_rows": 1920,
+  "test_rows": 480,
+  "best_model": "Logistic Regression",
+  "models": {
+    "Logistic Regression": {
+      "accuracy": 0.8417,
+      "precision": 0.8789,
+      "recall": 0.8333,
+      "f1_score": 0.8555,
+      "roc_auc": 0.9241,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            179,
+            31
+          ],
+          [
+            45,
+            225
+          ]
+        ],
+        "tn": 179,
+        "fp": 31,
+        "fn": 45,
+        "tp": 225
+      }
+    },
+    "Decision Tree": {
+      "accuracy": 0.8229,
+      "precision": 0.897,
+      "recall": 0.7741,
+      "f1_score": 0.831,
+      "roc_auc": 0.8912,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            186,
+            24
+          ],
+          [
+            61,
+            209
+          ]
+        ],
+        "tn": 186,
+        "fp": 24,
+        "fn": 61,
+        "tp": 209
+      }
+    },
+    "Random Forest": {
+      "accuracy": 0.8333,
+      "precision": 0.8654,
+      "recall": 0.8333,
+      "f1_score": 0.8491,
+      "roc_auc": 0.9158,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            175,
+            35
+          ],
+          [
+            45,
+            225
+          ]
+        ],
+        "tn": 175,
+        "fp": 35,
+        "fn": 45,
+        "tp": 225
+      }
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "echo_top_km",
+      "importance": 0.5844
+    },
+    {
+      "feature": "reflectivity_dbz",
+      "importance": 0.4943
+    },
+    {
+      "feature": "convective_index",
+      "importance": 0.4619
+    },
+    {
+      "feature": "flash_density",
+      "importance": 0.4451
+    },
+    {
+      "feature": "wind_speed_kmh",
+      "importance": 0.4187
+    },
+    {
+      "feature": "radar_sat_energy",
+      "importance": 0.2888
+    },
+    {
+      "feature": "log_strike_count",
+      "importance": 0.1776
+    },
+    {
+      "feature": "cloud_top_temp_c",
+      "importance": 0.1635
+    },
+    {
+      "feature": "cloud_cover_pct",
+      "importance": 0.1438
+    },
+    {
+      "feature": "temperature_c",
+      "importance": 0.1103
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Weather Monitoring{% endblock %}
+{% block page_heading %}Multi-Source Atmospheric Monitoring{% endblock %}
+{% block page_subheading %}Live weather model + clearly labelled sample Radar, Satellite &amp; Lightning observations{% endblock %}
+
+{% block topbar_actions %}
+<form method="GET" action="{{ url_for('main.monitoring') }}" class="location-form">
+  <i class="fa-solid fa-location-dot text-blue"></i>
+  <select name="city" onchange="this.form.submit()">
+    {% for loc in preset_locations %}
+      <option value="{{ loc.name }}" {% if loc.name == location.name %}selected{% endif %}>{{ loc.name }}</option>
+    {% endfor %}
+  </select>
+</form>
+<a href="{{ url_for('main.monitoring') }}" class="btn btn-primary btn-sm">
+  <i class="fa-solid fa-rotate"></i> Refresh Data
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- 4 Data Source Status Cards -->
+<section class="grid-4">
+  <div class="glass-card stat-card">
+    <div class="card-header mb-2">
+      <span class="card-title"><i class="fa-solid fa-cloud-sun"></i> Weather Model</span>
+      <span class="badge {% if weather.is_sample %}badge-warning{% else %}badge-success{% endif %}">{% if weather.is_sample %}Sample{% else %}Live API{% endif %}</span>
+    </div>
+    <div class="stat-value">{{ weather.temperature_c }}&deg;C</div>
+    <div class="small muted">RH {{ weather.humidity_pct }}% &bull; {{ weather.pressure_hpa }} hPa &bull; {{ weather.wind_speed_kmh }} km/h</div>
+    <div class="stat-meta mt-2">{{ weather.data_source }}</div>
+  </div>
+
+  <div class="glass-card stat-card">
+    <div class="card-header mb-2">
+      <span class="card-title"><i class="fa-solid fa-satellite-dish"></i> Radar</span>
+      <span class="badge badge-purple">Demo</span>
+    </div>
+    <div class="stat-value">{{ radar.reflectivity_dbz }} <span class="stat-unit">dBZ</span></div>
+    <div class="small muted">Rain Rate: {{ radar.rainfall_rate_mmh }} mm/h &bull; Echo Top: {{ radar.echo_top_km }} km</div>
+    <div class="stat-meta mt-2">{{ radar.data_source }}</div>
+  </div>
+
+  <div class="glass-card stat-card">
+    <div class="card-header mb-2">
+      <span class="card-title"><i class="fa-solid fa-globe"></i> Satellite</span>
+      <span class="badge badge-purple">Demo</span>
+    </div>
+    <div class="stat-value">{{ satellite.cloud_top_temp_c }} <span class="stat-unit">&deg;C</span></div>
+    <div class="small muted">Cloud Cover: {{ satellite.cloud_cover_pct }}% &bull; Convective Idx: {{ satellite.convective_index }}</div>
+    <div class="stat-meta mt-2">{{ satellite.data_source }}</div>
+  </div>
+
+  <div class="glass-card stat-card">
+    <div class="card-header mb-2">
+      <span class="card-title"><i class="fa-solid fa-bolt"></i> Lightning</span>
+      <span class="badge badge-purple">Demo</span>
+    </div>
+    <div class="stat-value">{{ lightning.strike_count }} <span class="stat-unit">strikes</span></div>
+    <div class="small muted">Density: {{ lightning.flash_density }}/km&sup2; &bull; Polarity: {{ lightning.polarity }}</div>
+    <div class="stat-meta mt-2">{{ lightning.data_source }}</div>
+  </div>
+</section>
+
+<!-- Charts -->
+<section class="grid-2">
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-chart-line"></i> Temperature &amp; Cloud Cover (24h)</h2></div>
+    <div class="chart-box"><canvas id="monTempCloud"></canvas></div>
+  </div>
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-chart-area"></i> Wind Speed &amp; Precipitation (24h)</h2></div>
+    <div class="chart-box"><canvas id="monWindRain"></canvas></div>
+  </div>
+</section>
+
+<!-- Stored SQLite Logs -->
+<section class="grid-2">
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-database"></i> Recent Weather Log</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Time</th><th>City</th><th>Temp</th><th>RH</th><th>Rain</th><th>Source</th></tr></thead>
+        <tbody>
+          {% for r in weather_log %}
+            <tr>
+              <td class="small">{{ r.timestamp }}</td>
+              <td>{{ r.location_name }}</td>
+              <td>{{ r.temperature_c }}&deg;C</td>
+              <td>{{ r.humidity_pct }}%</td>
+              <td>{{ r.precipitation_mm }} mm</td>
+              <td><span class="badge {% if r.is_sample %}badge-warning{% else %}badge-success{% endif %}">{% if r.is_sample %}Sample{% else %}Live{% endif %}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-satellite-dish"></i> Recent Radar Log (Demo)</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Time</th><th>City</th><th>dBZ</th><th>Rain Rate</th><th>Echo Top</th></tr></thead>
+        <tbody>
+          {% for r in radar_log %}
+            <tr>
+              <td class="small">{{ r.timestamp }}</td>
+              <td>{{ r.location_name }}</td>
+              <td>{{ r.reflectivity_dbz }}</td>
+              <td>{{ r.rainfall_rate_mmh }} mm/h</td>
+              <td>{{ r.echo_top_km }} km</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-globe"></i> Recent Satellite Log (Demo)</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Time</th><th>City</th><th>Cloud %</th><th>Cloud-Top</th><th>Conv. Index</th></tr></thead>
+        <tbody>
+          {% for s in satellite_log %}
+            <tr>
+              <td class="small">{{ s.timestamp }}</td>
+              <td>{{ s.location_name }}</td>
+              <td>{{ s.cloud_cover_pct }}%</td>
+              <td>{{ s.cloud_top_temp_c }}&deg;C</td>
+              <td>{{ s.convective_index }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <div class="card-header"><h2 class="card-title"><i class="fa-solid fa-bolt"></i> Recent Lightning Log (Demo)</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Time</th><th>City</th><th>Strikes</th><th>Density</th><th>Distance</th></tr></thead>
+        <tbody>
+          {% for l in lightning_log %}
+            <tr>
+              <td class="small">{{ l.timestamp }}</td>
+              <td>{{ l.location_name }}</td>
+              <td>{{ l.strike_count }}</td>
+              <td>{{ l.flash_density }}/km&sup2;</td>
+              <td>{{ l.distance_km if l.distance_km is not none else '—' }} km</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const h = {{ hourly | tojson }};
+  const ts = h.map(x => (x.timestamp || "").slice(11, 16) || x.timestamp);
+  buildTrendChart("monTempCloud", ts, [
+    { label: "Temperature (°C)", data: h.map(x => x.temperature_c), borderColor: "#A855F7", tension: 0.35 },
+    { label: "Cloud Cover (%)", data: h.map(x => x.cloud_cover_pct), borderColor: "#20BFFF", tension: 0.35, backgroundColor: "rgba(32,191,255,0.12)", fill: true }
+  ]);
+  buildTrendChart("monWindRain", ts, [
+    { label: "Wind (km/h)", data: h.map(x => x.wind_speed_kmh), borderColor: "#FFC107", tension: 0.35 },
+    { label: "Precipitation (mm)", data: h.map(x => x.precipitation_mm), borderColor: "#22C55E", tension: 0.35, backgroundColor: "rgba(34,197,94,0.16)", fill: true }
+  ]);
+</script>
+{% endblock %}
+

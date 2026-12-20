@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | {{ project_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="login-body">
+  <!-- Animated Thunderstorm & Purple Lightning Canvas -->
+  <canvas id="stormCanvas" aria-hidden="true"></canvas>
+
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" /></svg>
+        </div>
+        <h1>{{ project_short_name }}</h1>
+        <p>{{ project_name }}</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, msg in messages %}
+              <div class="flash-msg flash-{{ category }}">
+                <span>{{ msg }}</span>
+                <button type="button" class="flash-close" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% if not has_users %}
+        <div class="flash-msg flash-warning mb-3" style="font-size:0.8rem;">
+          <span>
+            <strong>First-time setup:</strong> No user account exists yet. Run
+            <code>python init_db.py</code> in your terminal to create your secure admin login.
+          </span>
+        </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('main.login', next=request.args.get('next')) }}" autocomplete="on">
+        <div class="form-group">
+          <label for="identifier"><i class="fa-solid fa-user"></i> Email or Username</label>
+          <input
+            type="text"
+            id="identifier"
+            name="identifier"
+            class="form-control"
+            placeholder="Enter your username or email"
+            required
+            autofocus
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-control"
+              placeholder="Enter your password"
+              required
+            />
+            <button type="button" class="toggle-pw" data-target="password" aria-label="Show or hide password">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-row">
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" name="remember_me" value="1" /> Remember Me
+          </label>
+          <span class="badge badge-purple"><i class="fa-solid fa-shield-halved"></i> SQLite Auth</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="login-links">
+        <button type="button" data-modal-open="forgotModal">
+          <i class="fa-solid fa-key"></i> Forgot Password?
+        </button>
+        <button type="button" data-modal-open="contactModal">
+          <i class="fa-solid fa-envelope"></i> Contact Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal-backdrop" id="forgotModal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" id="forgotTitle"><i class="fa-solid fa-key"></i> Reset Password Request</h3>
+        <button type="button" class="flash-close" data-modal-close>&times;</button>
+      </div>
+      <p class="muted small mb-3">
+        Submit your username or email. Your request will be logged in SQLite for the project administrator.
+      </p>
+      <form method="POST" action="{{ url_for('main.support_request') }}">
+        <input type="hidden" name="request_type" value="forgot" />
+        <div class="form-group">
+          <label>Username or Email</label>
+          <input type="text" name="identifier" class="form-control" required placeholder="e.g. admin or name@college.edu" />
+        </div>
+        <div class="form-group">
+          <label>Optional Note</label>
+          <textarea name="message" rows="2" class="form-control" placeholder="Reason for password reset..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline btn-sm" data-modal-close>Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contact Admin Modal -->
+  <div class="modal-backdrop" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" id="contactTitle"><i class="fa-solid fa-headset"></i> Contact Administrator</h3>
+        <button type="button" class="flash-close" data-modal-close>&times;</button>
+      </div>
+      <p class="muted small mb-3">
+        Need access or facing a technical issue? Send a note to the system administrator (saved to Alerts log).
+      </p>
+      <form method="POST" action="{{ url_for('main.support_request') }}">
+        <input type="hidden" name="request_type" value="contact" />
+        <div class="form-group">
+          <label>Your Name / Email</label>
+          <input type="text" name="identifier" class="form-control" required placeholder="student@college.edu" />
+        </div>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea name="message" rows="3" class="form-control" required placeholder="Describe your request..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline btn-sm" data-modal-close>Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Send Message</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
+

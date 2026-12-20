@@ -1,0 +1,32 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & secrets (NEVER commit .env!)
+.env
+*.secret
+
+# Local SQLite database (recreated using init_db.py)
+database/*.db
+database/*.db-journal
+database/*.db-wal
+
+# Trained local model artifacts (optional to keep or regenerate)
+# Uncomment the line below if you prefer not to track .joblib files in Git
+# ml_models/saved_models/*.joblib
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+

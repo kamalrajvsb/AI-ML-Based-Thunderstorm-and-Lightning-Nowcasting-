@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ project_short_name }}{% endblock %} | {{ project_name }}</title>
+
+  <!-- Fonts & Icons (clean free CDNs) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
+
+  <!-- Leaflet Interactive Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Main Dark Purple + Neon Violet Theme -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR NAVIGATION ==================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo" aria-hidden="true">
+          <!-- Custom SVG Lightning Storm Emblem -->
+          <svg viewBox="0 0 24 24">
+            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">{{ project_short_name }}</div>
+          <div class="brand-subtitle">Nowcasting AI</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Main navigation">
+        <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+          <i class="fa-solid fa-gauge-high"></i> Dashboard
+        </a>
+        <a href="{{ url_for('main.thunderstorm') }}" class="nav-link {% if active_page == 'thunderstorm' %}active{% endif %}">
+          <i class="fa-solid fa-cloud-bolt"></i> Thunderstorm Prediction
+        </a>
+        <a href="{{ url_for('main.lightning') }}" class="nav-link {% if active_page == 'lightning' %}active{% endif %}">
+          <i class="fa-solid fa-bolt"></i> Lightning Prediction
+        </a>
+        <a href="{{ url_for('main.monitoring') }}" class="nav-link {% if active_page == 'monitoring' %}active{% endif %}">
+          <i class="fa-solid fa-tower-broadcast"></i> Weather Monitoring
+        </a>
+        <a href="{{ url_for('main.map_view') }}" class="nav-link {% if active_page == 'map' %}active{% endif %}">
+          <i class="fa-solid fa-map-location-dot"></i> Map Visualization
+        </a>
+        <a href="{{ url_for('main.history') }}" class="nav-link {% if active_page == 'history' %}active{% endif %}">
+          <i class="fa-solid fa-clock-rotate-left"></i> Prediction History
+        </a>
+        <a href="{{ url_for('main.alerts') }}" class="nav-link {% if active_page == 'alerts' %}active{% endif %}">
+          <i class="fa-solid fa-triangle-exclamation"></i> Alerts &amp; Notifications
+          {% if unread_alerts > 0 %}
+            <span class="nav-badge">{{ unread_alerts }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('main.about') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}">
+          <i class="fa-solid fa-circle-info"></i> About Project
+        </a>
+
+        <div class="nav-divider"></div>
+        <a href="{{ url_for('main.logout') }}" class="nav-link logout-link">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </a>
+      </nav>
+
+      {% if current_user %}
+      <div class="sidebar-footer">
+        <strong><i class="fa-solid fa-user-shield text-blue"></i> {{ current_user.full_name }}</strong>
+        <span>@{{ current_user.username }} &bull; {{ current_user.role|title }}</span>
+      </div>
+      {% endif %}
+    </aside>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 class="page-title">{% block page_heading %}{{ project_short_name }}{% endblock %}</h1>
+            <p class="page-subtitle">{% block page_subheading %}AI/ML-Based Thunderstorm &amp; Lightning Nowcasting{% endblock %}</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          {% block topbar_actions %}{% endblock %}
+        </div>
+      </header>
+
+      <!-- Flash Notification Stack -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, msg in messages %}
+              <div class="flash-msg flash-{{ category }}">
+                <span>{{ msg }}</span>
+                <button type="button" class="flash-close" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Leaflet & Chart.js Libraries -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
+

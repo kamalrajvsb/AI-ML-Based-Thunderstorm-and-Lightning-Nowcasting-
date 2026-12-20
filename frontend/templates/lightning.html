@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Lightning Prediction{% endblock %}
+{% block page_heading %}Lightning Risk Prediction Module{% endblock %}
+{% block page_subheading %}Module 7 &bull; Dedicated ML lightning probability, strike intensity &amp; safety warnings{% endblock %}
+
+{% block content %}
+<div class="transparency-bar">
+  <span>
+    <strong>Academic Notice:</strong> Lightning strike telemetry uses clearly labelled <strong>Demo Sample Mode</strong>. Model predictions are probability estimates, not guarantees.
+  </span>
+  <span class="badge badge-warning">Follow 30/30 Safety Rule</span>
+</div>
+
+<section class="grid-map-side">
+  <!-- Lightning Input Form -->
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-bolt"></i> Lightning &amp; Convective Inputs</h2>
+      <button type="button" class="btn btn-outline btn-sm" id="ltHighBtn">
+        <i class="fa-solid fa-triangle-exclamation"></i> Load High-Risk Demo
+      </button>
+    </div>
+
+    <form method="POST" action="{{ url_for('main.lightning') }}">
+      <input type="hidden" name="input_mode" id="ltInputMode" value="Manual/Demo Prefill" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Location Name</label>
+          <input type="text" name="location_name" class="form-control" value="{{ form_values.location_name }}" required />
+        </div>
+        <div class="form-group">
+          <label>Forecast Window</label>
+          <select name="forecast_window" class="form-control">
+            {% for w in ['0–1 Hour', '0–2 Hours', '0–3 Hours'] %}
+              <option value="{{ w }}" {% if form_values.forecast_window == w %}selected{% endif %}>{{ w }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Temperature (&deg;C)</label>
+          <input type="number" step="0.1" name="temperature_c" id="l_temp" class="form-control" value="{{ form_values.temperature_c }}" required />
+        </div>
+        <div class="form-group">
+          <label>Humidity (%)</label>
+          <input type="number" step="0.1" name="humidity_pct" id="l_hum" class="form-control" value="{{ form_values.humidity_pct }}" required />
+        </div>
+        <div class="form-group">
+          <label>Wind Speed (km/h)</label>
+          <input type="number" step="0.1" name="wind_speed_kmh" id="l_wind" class="form-control" value="{{ form_values.wind_speed_kmh }}" required />
+        </div>
+        <div class="form-group">
+          <label>Pressure (hPa)</label>
+          <input type="number" step="0.1" name="pressure_hpa" id="l_press" class="form-control" value="{{ form_values.pressure_hpa }}" required />
+        </div>
+        <div class="form-group">
+          <label>Rainfall (mm)</label>
+          <input type="number" step="0.01" name="precipitation_mm" id="l_rain" class="form-control" value="{{ form_values.precipitation_mm }}" required />
+        </div>
+        <div class="form-group">
+          <label>Cloud Cover (%)</label>
+          <input type="number" step="0.1" name="cloud_cover_pct" id="l_cloud" class="form-control" value="{{ form_values.cloud_cover_pct }}" required />
+        </div>
+        <div class="form-group">
+          <label>Radar Reflectivity (dBZ)</label>
+          <input type="number" step="0.1" name="reflectivity_dbz" id="l_dbz" class="form-control" value="{{ form_values.reflectivity_dbz }}" required />
+        </div>
+        <div class="form-group">
+          <label>Echo Top Height (km)</label>
+          <input type="number" step="0.1" name="echo_top_km" id="l_echo" class="form-control" value="{{ form_values.echo_top_km }}" required />
+        </div>
+        <div class="form-group">
+          <label>Cloud-Top Temp (&deg;C)</label>
+          <input type="number" step="0.1" name="cloud_top_temp_c" id="l_ctt" class="form-control" value="{{ form_values.cloud_top_temp_c }}" required />
+        </div>
+        <div class="form-group">
+          <label>Convective Index (0–1)</label>
+          <input type="number" step="0.01" min="0" max="1" name="convective_index" id="l_conv" class="form-control" value="{{ form_values.convective_index }}" required />
+        </div>
+        <div class="form-group">
+          <label>Recent Strikes (count)</label>
+          <input type="number" step="1" min="0" name="strike_count" id="l_strikes" class="form-control" value="{{ form_values.strike_count }}" required />
+        </div>
+        <div class="form-group">
+          <label>Flash Density (/km&sup2;)</label>
+          <input type="number" step="0.01" min="0" name="flash_density" id="l_fdens" class="form-control" value="{{ form_values.flash_density }}" required />
+        </div>
+        <div class="form-group">
+          <label>Nearest Strike (km)</label>
+          <input type="number" step="0.1" min="0" name="distance_km" id="l_dist" class="form-control" value="{{ form_values.distance_km }}" required />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">
+        <i class="fa-solid fa-bolt"></i> Predict Lightning Risk &amp; Save
+      </button>
+    </form>
+  </div>
+
+  <!-- Result Panel -->
+  <div class="glass-card">
+    <div class="card-header">
+      <h2 class="card-title"><i class="fa-solid fa-shield-halved"></i> Lightning Risk Output</h2>
+      {% if result %}
+        <span class="badge {% if result.risk_level == 'High' %}badge-danger{% elif result.risk_level == 'Medium' %}badge-warning{% else %}badge-success{% endif %}">
+          {{ result.risk_level }} Risk
+        </span>
+      {% endif %}
+    </div>
+
+    {% if result %}
+      <div class="prob-ring-wrap">
+        <div class="prob-circle {% if result.risk_level == 'High' %}risk-high{% elif result.risk_level == 'Medium' %}risk-medium{% else %}risk-low{% endif %}" style="--pct:{{ result.probability }};width:118px;height:118px;">
+          <div class="prob-circle-inner" style="width:92px;height:92px;font-size:1.35rem;">{{ result.probability }}%</div>
+        </div>
+        <div>
+          <h3>{{ result.status }}</h3>
+          <div class="small muted mt-2">Window: <strong style="color:#20BFFF;">{{ result.forecast_window }}</strong></div>
+          <div class="small muted">Model: <strong>{{ result.model_used }}</strong></div>
+        </div>
+      </div>
+      <div class="alert-item severity-{% if result.risk_level == 'High' %}Critical{% elif result.risk_level == 'Medium' %}Warning{% else %}Info{% endif %} mt-3">
+        <strong class="small">Safety Guidance</strong>
+        <p class="small muted mt-2">{{ result.advisory }}</p>
+      </div>
+    {% else %}
+      <div style="text-align:center;padding:34px 12px;" class="muted">
+        <i class="fa-solid fa-bolt" style="font-size:2.8rem;color:var(--warning);margin-bottom:12px;display:block;"></i>
+        Submit the form to evaluate lightning probability using the dedicated Lightning ML model.
+      </div>
+    {% endif %}
+
+    <div class="mt-3" style="padding-top:14px;border-top:1px solid var(--border-subtle);">
+      <h4 class="small" style="color:var(--accent-blue);margin-bottom:6px;"><i class="fa-solid fa-kit-medical"></i> Quick Lightning Safety Rules</h4>
+      <ul class="small muted" style="padding-left:18px;line-height:1.7;">
+        <li>Seek enclosed shelter immediately when thunder is heard.</li>
+        <li>Avoid open fields, tall isolated trees, metal fences, and water.</li>
+        <li>Wait 30 minutes after the last thunderclap before going back outside.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Lightning Activity Log -->
+<section class="glass-card mb-3">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-list"></i> Recent Lightning Activity Log</h2>
+    <span class="badge badge-purple">Demo Sample Mode</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Location</th>
+          <th>Strikes</th>
+          <th>Flash Density</th>
+          <th>Peak Current (kA)</th>
+          <th>Polarity</th>
+          <th>Nearest (km)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if recent_strikes %}
+          {% for s in recent_strikes %}
+            <tr>
+              <td class="small">{{ s.timestamp }}</td>
+              <td>{{ s.location_name }}</td>
+              <td>{{ s.strike_count }}</td>
+              <td>{{ s.flash_density }}/km&sup2;</td>
+              <td>{{ s.peak_current_ka }}</td>
+              <td>{{ s.polarity }}</td>
+              <td>{{ s.distance_km if s.distance_km is not none else '—' }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="7" style="text-align:center;" class="muted">No lightning records logged yet. Visit the Dashboard to collect a snapshot.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if metrics %}
+<section class="glass-card">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-brain"></i> Lightning Model Performance</h2>
+    <span class="badge badge-purple">Best: {{ metrics.best_model }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Algorithm</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th></tr>
+      </thead>
+      <tbody>
+        {% for name, m in metrics.models.items() %}
+          <tr>
+            <td><strong>{{ name }}</strong></td>
+            <td>{{ "%.2f"|format(m.accuracy * 100) }}%</td>
+            <td>{{ "%.2f"|format(m.precision * 100) }}%</td>
+            <td>{{ "%.2f"|format(m.recall * 100) }}%</td>
+            <td>{{ "%.2f"|format(m.f1_score * 100) }}%</td>
+            <td>{{ "%.3f"|format(m.roc_auc) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById("ltHighBtn")?.addEventListener("click", () => {
+    const mapVals = {
+      ltInputMode: "High-Risk Demo Scenario",
+      l_temp: 25.4, l_hum: 94, l_wind: 46, l_press: 997.2, l_rain: 22.0, l_cloud: 98,
+      l_dbz: 61, l_echo: 16.0, l_ctt: -71, l_conv: 0.94, l_strikes: 38, l_fdens: 1.52, l_dist: 4.2,
+    };
+    Object.entries(mapVals).forEach(([id, v]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = v;
+    });
+  });
+</script>
+{% endblock %}
+

@@ -1,0 +1,164 @@
+{
+  "target": "thunderstorm_occurred",
+  "trained_at": "2026-12-20 04:20 UTC",
+  "dataset_note": "Trained on clearly labelled synthetic historical multi-source sample dataset (not real IMD archive).",
+  "split_strategy": "Chronological 80% Train / 20% Test (no shuffling)",
+  "train_rows": 1920,
+  "test_rows": 480,
+  "best_model": "Logistic Regression",
+  "models": {
+    "Logistic Regression": {
+      "accuracy": 0.8708,
+      "precision": 0.9103,
+      "recall": 0.9249,
+      "f1_score": 0.9176,
+      "roc_auc": 0.912,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            73,
+            34
+          ],
+          [
+            28,
+            345
+          ]
+        ],
+        "tn": 73,
+        "fp": 34,
+        "fn": 28,
+        "tp": 345
+      }
+    },
+    "Decision Tree": {
+      "accuracy": 0.8646,
+      "precision": 0.9053,
+      "recall": 0.9223,
+      "f1_score": 0.9137,
+      "roc_auc": 0.8999,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            71,
+            36
+          ],
+          [
+            29,
+            344
+          ]
+        ],
+        "tn": 71,
+        "fp": 36,
+        "fn": 29,
+        "tp": 344
+      }
+    },
+    "Random Forest": {
+      "accuracy": 0.8708,
+      "precision": 0.9125,
+      "recall": 0.9223,
+      "f1_score": 0.9173,
+      "roc_auc": 0.9163,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            74,
+            33
+          ],
+          [
+            29,
+            344
+          ]
+        ],
+        "tn": 74,
+        "fp": 33,
+        "fn": 29,
+        "tp": 344
+      }
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "reflectivity_dbz",
+      "importance": 0.7868
+    },
+    {
+      "feature": "cloud_top_temp_c",
+      "importance": 0.5844
+    },
+    {
+      "feature": "dew_point_spread_c",
+      "importance": 0.5023
+    },
+    {
+      "feature": "wind_speed_kmh",
+      "importance": 0.3803
+    },
+    {
+      "feature": "hour_cos",
+      "importance": 0.3781
+    },
+    {
+      "feature": "cloud_cover_pct",
+      "importance": 0.302
+    },
+    {
+      "feature": "echo_top_km",
+      "importance": 0.2268
+    },
+    {
+      "feature": "pressure_hpa",
+      "importance": 0.1886
+    },
+    {
+      "feature": "pressure_anomaly_hpa",
+      "importance": 0.1886
+    },
+    {
+      "feature": "temperature_c",
+      "importance": 0.1586
+    }
+  ],
+  "preprocessing_report": {
+    "integrated_path": "D:\\Sem pro\\datasets\\processed\\integrated_atmospheric_data.csv",
+    "integrated_rows": 2400,
+    "integrated_columns": 28,
+    "sources": [
+      {
+        "source": "weather_model",
+        "raw_rows": 2405,
+        "dropped_bad_timestamps": 0,
+        "duplicates_removed": 5,
+        "missing_values_detected": 144,
+        "clean_rows": 2400
+      },
+      {
+        "source": "radar",
+        "raw_rows": 2405,
+        "dropped_bad_timestamps": 0,
+        "duplicates_removed": 5,
+        "missing_values_detected": 48,
+        "clean_rows": 2400
+      },
+      {
+        "source": "satellite",
+        "raw_rows": 2400,
+        "dropped_bad_timestamps": 0,
+        "duplicates_removed": 0,
+        "missing_values_detected": 48,
+        "clean_rows": 2400
+      },
+      {
+        "source": "lightning",
+        "raw_rows": 2400,
+        "dropped_bad_timestamps": 0,
+        "duplicates_removed": 0,
+        "missing_values_detected": 1466,
+        "clean_rows": 2400
+      }
+    ],
+    "missing_values_remaining": 1706,
+    "thunderstorm_positive_rate": 0.7054,
+    "lightning_positive_rate": 0.4554
+  }
+}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Alerts &amp; Notifications{% endblock %}
+{% block page_heading %}Alerts &amp; Early Warnings{% endblock %}
+{% block page_subheading %}Automated high-risk weather alerts &amp; system admin notifications{% endblock %}
+
+{% block topbar_actions %}
+<form method="POST" action="{{ url_for('main.mark_all_alerts_read') }}">
+  <button type="submit" class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-check-double"></i> Mark All Read
+  </button>
+</form>
+<button type="button" class="btn btn-primary btn-sm" data-modal-open="manualAlertModal">
+  <i class="fa-solid fa-plus"></i> Publish Advisory
+</button>
+{% endblock %}
+
+{% block content %}
+<section class="glass-card mb-3">
+  <form method="GET" action="{{ url_for('main.alerts') }}" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div class="form-group" style="margin-bottom:0;min-width:160px;">
+      <label>Status</label>
+      <select name="status" class="form-control">
+        <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active Alerts</option>
+        <option value="resolved" {% if filters.status == 'resolved' %}selected{% endif %}>Resolved</option>
+        <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:0;min-width:160px;">
+      <label>Severity</label>
+      <select name="severity" class="form-control">
+        <option value="">All Severities</option>
+        {% for s in ['Info', 'Warning', 'High', 'Critical'] %}
+          <option value="{{ s }}" {% if filters.severity == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Apply</button>
+  </form>
+</section>
+
+<section class="glass-card">
+  <div class="card-header">
+    <h2 class="card-title"><i class="fa-solid fa-bell"></i> Notifications ({{ alerts|length }})</h2>
+  </div>
+  {% if alerts %}
+    {% for a in alerts %}
+      <div class="alert-item severity-{{ a.severity }}" style="{% if a.is_resolved %}opacity:0.65;{% endif %}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong>{{ a.title }}</strong>
+              <span class="badge {% if a.severity in ['Critical','High'] %}badge-danger{% elif a.severity == 'Warning' %}badge-warning{% else %}badge-info{% endif %}">{{ a.severity }}</span>
+              <span class="badge badge-purple">{{ a.alert_type }}</span>
+              {% if not a.is_read and not a.is_resolved %}<span class="badge badge-danger">New</span>{% endif %}
+              {% if a.is_resolved %}<span class="badge badge-success">Resolved</span>{% endif %}
+            </div>
+            <p class="small muted">{{ a.message }}</p>
+            <div class="small" style="color:var(--text-soft);margin-top:6px;">
+              <i class="fa-solid fa-location-dot"></i> {{ a.location_name }} &bull; {{ a.created_at }}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            {% if not a.is_read and not a.is_resolved %}
+              <form method="POST" action="{{ url_for('main.mark_alert_read', alert_id=a.id) }}">
+                <button type="submit" class="btn btn-outline btn-sm">Mark Read</button>
+              </form>
+            {% endif %}
+            {% if not a.is_resolved %}
+              <form method="POST" action="{{ url_for('main.resolve_alert', alert_id=a.id) }}">
+                <button type="submit" class="btn btn-success btn-sm">Resolve</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div style="text-align:center;padding:34px;" class="muted">
+      <i class="fa-solid fa-circle-check text-success" style="font-size:2.4rem;margin-bottom:10px;display:block;"></i>
+      No alerts match your selected filters.
+    </div>
+  {% endif %}
+</section>
+
+<!-- Manual Advisory Modal -->
+<div class="modal-backdrop" id="manualAlertModal">
+  <div class="modal-box">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa-solid fa-bullhorn"></i> Publish Manual Advisory</h3>
+      <button type="button" class="flash-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('main.create_manual_alert') }}">
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" name="location_name" class="form-control" value="Chennai, India" required />
+      </div>
+      <div class="grid-2" style="margin-bottom:0;gap:10px;">
+        <div class="form-group">
+          <label>Type</label>
+          <select name="alert_type" class="form-control">
+            <option>Thunderstorm</option>
+            <option>Lightning</option>
+            <option>Combined</option>
+            <option>System</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Severity</label>
+          <select name="severity" class="form-control">
+            <option>Info</option>
+            <option selected>Warning</option>
+            <option>High</option>
+            <option>Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" name="title" class="form-control" required placeholder="e.g. Evening Squall Watch" />
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea name="message" rows="3" class="form-control" required placeholder="Write clear safety instructions..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Publish</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
